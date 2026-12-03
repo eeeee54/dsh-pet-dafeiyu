@@ -61,6 +61,10 @@ jobs:
           # 才能过门」的语义；手动 dispatch 用 source_ref 指向同一棵树，供三端
           # 跨平台对齐。留空即回落 github.sha（= 事件默认检出的那个提交）。
           ref: ${{ github.event.inputs.source_ref || github.sha }}
+          # 仓库的 .gitattributes 把 webm/onnx/图片/PresentMon.exe 交给 LFS；
+          # 不开启这项时 CI 拿到的是 131 字节的指针文本，OCR 校验和、WebM 解码和
+          # 图标测试会全线失败（2026-12-03 run #3 实证）。
+          lfs: true
 
       # 三端各自记录「这次到底验的是哪棵树」：PR 事件下 checkout HEAD 是合并
       # 提交，与 PR 分支 tip 不是同一个 SHA——报告里要能对账，不能只靠印象。
