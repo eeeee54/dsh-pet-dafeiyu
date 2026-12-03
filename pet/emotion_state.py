@@ -112,7 +112,6 @@ class EmotionState:
 
         # 回到中性永远允许
         if target == Emotion.NEUTRAL.value:
-            changed = self.emotion != target
             self.emotion = target
             self.source = "neutral"
             self._entered_at = moment

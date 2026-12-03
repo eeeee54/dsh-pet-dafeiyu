@@ -26,16 +26,12 @@ BM25 只能匹配**字面相同**的词。用户说「找实习」，记忆里�
 from __future__ import annotations
 
 import hashlib
-import math
 import re
-from typing import Any, Iterable
+from typing import Any
 
-from .embedding import (EMBEDDING_MIN_SIMILARITY, LEXICAL_MIN_SIMILARITY, EmbeddingBackend,
-                        cosine as _cosine, default_backend, lexical_encode)
+from .embedding import (cosine as _cosine, default_backend, lexical_encode)
 from .memory_recall import (_corpus_stats, _entry_key, _entry_keywords, _entry_time, _now,
-                            _QUERY_KEYWORD_LIMIT,
-                            extract_keywords, is_archived, layer_of, rank_entries,
-                            score_entry)
+                            is_archived, layer_of, rank_entries)
 
 DIM = 512
 _CJK = re.compile(r"[\u4e00-\u9fff]")

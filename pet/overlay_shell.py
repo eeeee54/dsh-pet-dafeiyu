@@ -2463,7 +2463,6 @@ class OverlayShell(QObject):
             pass
         try:
             from PySide6.QtGui import QCursor
-            from PySide6.QtCore import QPoint
             import time as _time
 
             cursor = QCursor.pos()

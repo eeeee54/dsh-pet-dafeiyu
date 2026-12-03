@@ -69,7 +69,6 @@ def reveal_existing_instance() -> bool:
     if sys.platform != "win32":
         return False
     import ctypes
-    from ctypes import wintypes
 
     user32 = ctypes.WinDLL("user32")
     SW_SHOW = 5

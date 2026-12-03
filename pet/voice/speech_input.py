@@ -25,13 +25,10 @@ from __future__ import annotations
 import base64
 import io
 import json
-import math
-import re
 import threading
 import time
 import urllib.request
 import wave
-from pathlib import Path
 from typing import Callable
 
 SAMPLE_RATE = 16000
