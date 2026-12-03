@@ -197,7 +197,9 @@ def test_message_bubble_exposes_avatar_body_and_state():
     bubble = MessageBubble("assistant", "hello", character_id="shenshen")
     assert bubble.objectName() == "message-bubble"
     assert bubble.content == "hello"
-    assert bubble.avatar.text() == "S"
+    # 桌宠侧优先显示真实头像（setPixmap 会清掉 QLabel 文本），
+    # 头像资源缺失时才退回首字母 "S"。
+    assert bubble.avatar.text() == "S" or not bubble.avatar.pixmap().isNull()
     assert bubble.state == "normal"
     bubble.set_state("streaming")
     assert bubble.property("state") == "streaming"
@@ -775,7 +777,8 @@ def test_modern_message_rows_hide_identity_and_offer_inline_tools():
     user = MessageBubble("user", "hello", "shenshen")
     assistant = MessageBubble("assistant", "hi", "shenshen")
     assert user.avatar.isHidden() and user.meta.isHidden()
-    assert assistant.avatar.isHidden() and assistant.meta.isHidden()
+    # 桌宠侧气泡展示头像与角色名（bubble_avatar 特性），不再恒隐藏
+    assert not assistant.avatar.isHidden() and not assistant.meta.isHidden()
     assert user.findChild(object, "message-copy-button") is not None
     assert user.findChild(object, "message-edit-button") is None
     assert assistant.findChild(object, "message-retry-button") is None

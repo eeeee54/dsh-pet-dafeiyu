@@ -214,8 +214,9 @@ def test_statutory_holiday_name_reports_free_days_only():
     assert statutory_holiday_name(date(2026, 2, 16)) == "春节"
     # 调休补班的周六（2026-10-10）是上班日，不属于放假日
     assert statutory_holiday_name(date(2026, 10, 10)) is None
-    # 内嵌安排表之外（2026-10-11 起）降级为 None = 「未知」，不是「确认上班」
-    assert statutory_holiday_name(date(2027, 1, 1)) is None
+    # 内嵌安排表之外（2028 起）降级为 None = 「未知」，不是「确认上班」。
+    # 不用 2027：lunar-python>=1.4.9 已内嵌 2027 元旦数据。
+    assert statutory_holiday_name(date(2028, 1, 3)) is None
 
 
 def test_statutory_holidays_are_idle_all_day():
@@ -276,16 +277,17 @@ def test_format_switch_time_same_iso_week_uses_bare_weekday():
 
 
 def test_pricing_degrades_without_holiday_calendar_data():
-    """2027 起 HolidayUtil 无内嵌数据：不抛异常，退回星期规则。"""
-    # 2027-01-01 是周五，表外日期按工作日高峰判
-    assert balance.deepseek_pricing_tier(_bj(10, day=1, month=1, year=2027)) == "peak"
-    assert balance.deepseek_pricing_tier(_bj(13, day=1, month=1, year=2027)) == "idle"
+    """2028 起 HolidayUtil 无内嵌数据：不抛异常，退回星期规则。"""
+    # 2028-01-03 是周一，表外日期按工作日高峰判。
+    # 不用 2027：lunar-python>=1.4.9 已内嵌 2027 全年节假日。
+    assert balance.deepseek_pricing_tier(_bj(10, day=3, month=1, year=2028)) == "peak"
+    assert balance.deepseek_pricing_tier(_bj(13, day=3, month=1, year=2028)) == "idle"
     # 周末规则与表无关
-    assert balance.deepseek_pricing_tier(_bj(10, day=2, month=1, year=2027)) == "idle"
+    assert balance.deepseek_pricing_tier(_bj(10, day=8, month=1, year=2028)) == "idle"
     # 切换扫描同样可用（不因表耗尽而抛错）
-    tier, when = balance._next_pricing_switch(_bj(10, day=1, month=1, year=2027))
+    tier, when = balance._next_pricing_switch(_bj(10, day=3, month=1, year=2028))
     assert tier == "idle"
-    assert when.date() == date(2027, 1, 1)
+    assert when.date() == date(2028, 1, 3)
 
 
 def test_chat_session_title_roundtrip():

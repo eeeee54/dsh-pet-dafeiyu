@@ -39,6 +39,8 @@ RELOAD_WHITELIST_SNAPSHOT = frozenset(
         "animation_gap_seconds",
         "auto_hide_fullscreen",
         "autostart_wanted",
+        "balance_api_key_ref",
+        "balance_base_url",
         "balance_refresh_minutes",
         "balance_tier_color_enabled",
         "balance_tier_label_idle",
@@ -54,8 +56,17 @@ RELOAD_WHITELIST_SNAPSHOT = frozenset(
         "chat_bg_crops",
         "chat_follow_pet",
         "chat_memory_auto_extract",
+        "chat_memory_api_base_url",
+        "chat_memory_api_embed_model",
+        "chat_memory_api_key",
+        "chat_memory_embed_provider",
         "chat_memory_extract_interval",
         "chat_memory_enabled",
+        "chat_memory_knowledge_enabled",
+        "chat_memory_ollama_embed_model",
+        "chat_memory_ollama_url",
+        "chat_memory_semantic_weight",
+        "chat_memory_shared_enabled",
         "chat_reply_voice_enabled",
         "chat_ui_style",
         "click_show_balance",
@@ -91,10 +102,12 @@ RELOAD_WHITELIST_SNAPSHOT = frozenset(
         "first_frame_cache_max_mb",
         "game_fps_process",
         "game_fps_target_mode",
+        "gaze_follow_enabled",
         "golden_spin_direct",
         "golden_spin_on_click",
         # 全局快捷键（进程级；空串 = 不绑）
         "hotkey_open_chat",
+        "hotkey_voice_input",
         "hotkey_look_screen",
         "hotkey_screen_capture",
         "harness_autostart",
@@ -133,6 +146,7 @@ RELOAD_WHITELIST_SNAPSHOT = frozenset(
         "quick_launch_apps",
         "quiet_also_on_fullscreen",
         "quiet_minutes_default",
+        "quit_without_window_seconds",
         "bubble_text_scale",
         # 2026-10-22 场景扮演 3 键（每宠键；默认关 / 场景与人物留空）
         "roleplay_cast",
@@ -148,8 +162,12 @@ RELOAD_WHITELIST_SNAPSHOT = frozenset(
         "self_talk_image_chance",
         "self_talk_image_dir",
         "self_talk_image_scale",
+        "self_talk_daily_limit",
         "self_talk_max_interval",
         "self_talk_min_interval",
+        "self_talk_night_end",
+        "self_talk_night_silent",
+        "self_talk_night_start",
         "self_talk_speak_enabled",
         "self_talk_texts",
         "self_talk_voice_precache_enabled",
@@ -247,6 +265,10 @@ SPECIAL_CASED_KEYS = frozenset({"version", "proactive_screen", "agent_link", "ch
 # 一次；共创者定稿的 token 成本闸），白名单 159。
 # 2026-10-22 加场景扮演 3 键（roleplay_enabled / roleplay_scene / roleplay_cast；
 # 每宠键，默认关/空），白名单 162。
+# 2026-12-03 补登记 25 键：embedding 后端 5 键（ollama_url / ollama_embed_model /
+# api_base_url / api_key / api_embed_model，之前只在 defaults、漏进 reload 白名单，
+# 热重载不生效）与 20 个历史漏登记键（balance_api_key_ref、gaze_follow_enabled、
+# self_talk_night_* 等），白名单 187。
 DEFAULTS_SNAPSHOT = RELOAD_WHITELIST_SNAPSHOT | SPECIAL_CASED_KEYS
 
 
