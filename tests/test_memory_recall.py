@@ -125,7 +125,10 @@ def test_load_grouped_is_four_groups_and_newest_first(tmp_path):
             NOW + timedelta(minutes=4),
         ]
     )
-    mem = ChatMemory(tmp_path / "memory.json", clock=lambda: next(ticks))
+    # clock 会在纯读路径（load → 归档判定）也被调用；迭代耗尽后回落到最后一次
+    # add 的时刻，保证「造 5 条 + 读一次」都拿得到基准时间，而不是 StopIteration。
+    mem = ChatMemory(tmp_path / "memory.json",
+                     clock=lambda: next(ticks, NOW + timedelta(minutes=4)))
     mem.add("旧事实", layer="fact")
     mem.add("新事实", layer="fact")
     mem.add("偏好", layer="user")

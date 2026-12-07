@@ -630,7 +630,18 @@ class SlotRoutedConfig:
         """
         if not self._pending_main:
             return True
-        ok = bool(self._main.save())
+        # 主配置保存时不得把每宠键再写回 slot0 档案：全局 Config 的数据里带着
+        # 出厂默认（如 self_talk_image_chance=30），而本视图刚把用户的 0 写进
+        # 档案。若不过滤，Config.save() 的「每宠键先写档案」分支会用默认值
+        # 覆盖刚落盘的真值——保存报成功、重启后设置却没变。
+        # 这些键的所有者是档案，saved 后把内存值原样放回，供运行期继续读取。
+        withheld = {key: self._main.data.pop(key)
+                    for key in (SLOT_ROUTED_KEYS | SLOT_LOCAL_KEYS)
+                    if key in self._main.data}
+        try:
+            ok = bool(self._main.save())
+        finally:
+            self._main.data.update(withheld)
         if ok:
             self._pending_main.clear()
             self._refresh_runtime_view()

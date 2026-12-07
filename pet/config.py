@@ -2593,6 +2593,7 @@ class Config:
                 if not self.instance_id:
                     from . import pet_profiles
 
+                    profile_existed = pet_profiles.slot_profile_path(self.dir, 0).exists()
                     target = pet_profiles.slot_profile_path(self.dir, 0)
                     if not target.exists() and not self._full_reset:
                         migration = pet_profiles.migrate_slot0_profile(self.dir)
@@ -2610,8 +2611,19 @@ class Config:
                     # 档案又没更新 —— 保存返回 True 但重启后一切照旧，
                     # 表现就是"设置窗口无法修改配置"。
                     if not self._full_reset:
+                        # 只把**本次真正编辑过**的每宠键同步到档案。全局 Config 的
+                        # data 天生带着一份出厂默认（character=shenshen 等），整份
+                        # 写回会把用户已存在档案里的角色/速度/位置全部打回默认——
+                        # 托盘开关碰一下 config.save() 就足以让自定义角色消失。
+                        if not profile_existed or not self._save_baseline:
+                            changed_pet_keys = pet_profiles.PER_PET_KEYS
+                        else:
+                            changed_pet_keys = {
+                                key for key in pet_profiles.PER_PET_KEYS
+                                if self.data.get(key) != self._save_baseline.get(key)
+                            }
                         pet_values = {key: value for key, value in payload.items()
-                                      if key in pet_profiles.PER_PET_KEYS}
+                                      if key in changed_pet_keys}
                         if pet_values:
                             written = pet_profiles.write_profile_settings(
                                 self.dir, 0, pet_values)

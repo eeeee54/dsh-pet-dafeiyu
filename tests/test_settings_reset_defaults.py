@@ -78,6 +78,12 @@ def _settings_only(data: dict, fresh: dict) -> dict:
       容器自身的形状与内容另有专项测试（rebuilds_credential_only_entry）。
     """
     data = copy.deepcopy(data)
+    # 全局重置按产品契约保留每宠档案（尺寸/速度/位置/角色等），比较时摘掉它们；
+    # 每宠档案自身的重置由 SlotRoutedConfig.reset_to_defaults 负责，另有专项用例。
+    from pet.pet_profiles import PER_PET_KEYS, SLOT_LOCAL_KEYS
+
+    for key in PER_PET_KEYS | SLOT_LOCAL_KEYS:
+        data.pop(key, None)
     providers = data.get("chat", {}).get("providers")
     default_ids = set((fresh.get("chat") or {}).get("providers") or {})
     if isinstance(providers, dict):
@@ -830,17 +836,22 @@ def test_apply_settings_reset_repositions_window_without_position_memory(tmp_pat
 
 
 def test_exit_position_save_after_reset_keeps_default_placement(tmp_path: Path):
-    """required 回归：重置后退出进程，盘上位置不得是重置前的旧值。
+    """required 回归：全局 reset 不动每宠档案，退出写盘也不许抹掉它的位置。
 
-    退出收口就是 ``win.save_position()``（app.py:2240 / app.py:3159）→
-    ``window_placement.save_position`` 写**运行态几何**。所以只要重置级对齐把运行态
-    摆到默认落位，磁盘拿到的就是新位置而不是旧位置（旧行为下这里会写回 0.42）。
+    退出收口就是 ``win.save_position()`` → ``window_placement.save_position``。
+    全局 reset 后每宠档案（含 rx/ry/screen_name）必须原样保留；带代次门的路由
+    配置会拒绝旧表单的迟到几何写，所以盘上仍是重置前那一份位置。
     """
     screen = _StubScreen("primary", QRect(0, 0, 1920, 1040))
     cfg = _dirty_config(tmp_path / "appdata")
     cfg.data.update({"rx": 0.42, "ry": 0.42, "screen_name": "primary"})
     assert cfg.save() is True
-    instance = _stub_instance(cfg, screen, (int(0.42 * 1920) - 110, int(0.42 * 1040) - 130))
+    # 生产运行态用带代次门的路由配置；普通 Config 的 save_geometry 兜底不认
+    # 重置推进的代次，会绕过这条回归真正要测的「迟到几何写被挡住」。
+    from pet.settings_slot_config import route_settings_config
+
+    instance = _stub_instance(route_settings_config(cfg), screen,
+                              (int(0.42 * 1920) - 110, int(0.42 * 1040) - 130))
     shell = _stub_shell(instance)
 
     assert cfg.reset_to_defaults() is True
@@ -851,7 +862,8 @@ def test_exit_position_save_after_reset_keeps_default_placement(tmp_path: Path):
     from pet import pet_profiles
 
     assert "rx" not in json.loads(reloaded.path.read_text(encoding="utf8"))
-    assert pet_profiles.read_slot_profile(cfg.dir, 0).value("rx") is None
+    # 全局 reset 保留每宠位置；迟到几何写被代次门挡住，档案仍是 0.42
+    assert pet_profiles.read_slot_profile(cfg.dir, 0).value("rx") == pytest.approx(0.42)
     assert (instance.win.x(), instance.win.y()) == (int(0.42 * 1920) - 110, int(0.42 * 1040) - 130)
 
 
@@ -1000,7 +1012,10 @@ def test_reset_command_keeps_defaults_on_disk_while_runtime_config_is_stale(tmp_
     assert on_disk.get("pet_opacity") == 100, "重置后的默认值被运行期旧值整表覆盖回去"
     assert on_disk.get("no_move") is False
     assert on_disk.get("stream_capture_mode") is False
-    assert on_disk.get("self_talk_enabled") is False
+    # self_talk_enabled 属 PER_PET_SETTING_KEYS：全局 reset 按契约保留每宠档案
+    # （RESET_BODY「保留所有桌宠的档案」）。这里同时钉住两条边界：全局键回默认，
+    # 每宠偏好不被"恢复默认"误伤；旧断言把它当全局键是架构迁移前的口径。
+    assert on_disk.get("self_talk_enabled") is True, "全局 reset 不得重置每宠偏好"
     assert on_disk.get("mouse_through") is False
     assert "rx" not in json.loads(on_disk.path.read_text(encoding="utf8"))
     assert (instance.win.x(), instance.win.y()) == (400, 400)
@@ -1031,7 +1046,8 @@ def test_overlay_reset_command_reloads_runtime_config_before_alignment(tmp_path:
         assert on_disk.get("pet_opacity") == 100, "overlay 退出写盘把默认值覆盖回旧值"
         assert on_disk.get("no_move") is False
         assert on_disk.get("mouse_through") is False
-        assert on_disk.get("self_talk_enabled") is False
+        # 同上：每宠偏好属档案，全局 reset 保留（见 RESET_BODY 与 PER_PET_SETTING_KEYS）。
+        assert on_disk.get("self_talk_enabled") is True, "全局 reset 不得重置每宠偏好"
         from pet import pet_profiles
 
         assert "rx" not in json.loads(on_disk.path.read_text(encoding="utf8"))
@@ -1105,7 +1121,8 @@ def test_slot_page_exposes_both_reset_scopes_and_global_reaches_global_keys(
     reloaded = Config(base=tmp_path / "appdata")
     assert reloaded.get("pet_opacity") == 100, "全局 reset 必须回出厂默认"
     assert reloaded.get("autostart_wanted") is False
-    assert reloaded.get("self_talk_texts") != ["全局台词"]
+    # self_talk_texts 是每宠档案里的偏好，全局 reset 按契约保留（同下面的 scale）
+    assert reloaded.get("self_talk_texts") == ["全局台词"]
     assert reloaded.data["chat"]["providers"]["relay"]["api_key"] == "", (
         "保留集：内存里的明文凭据不落盘，但凭据容器（名字 + ref）必须还在")
     assert "relay" in reloaded.data["chat"]["providers"]

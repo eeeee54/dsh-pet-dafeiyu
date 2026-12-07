@@ -60,6 +60,14 @@ def _canonical(name: str) -> str:
     return name.lower().replace("_", "-").replace(".", "-")
 
 
+def _is_declared(distribution: str, declared: set[str]) -> bool:
+    """一个模块可能由元包拆出的多个子发行包提供（PySide6 -> PySide6_Addons /
+    PySide6_Essentials）。元包本身已在 requirements.txt 时，子包视为已声明，
+    不要求把 PyInstaller 的 collect 细节重复写三遍。"""
+    name = _canonical(distribution)
+    return any(name == root or name.startswith(root + "-") for root in declared)
+
+
 def _pet_third_party_imports() -> dict[str, set[str]]:
     """pet/ 下所有顶层 import 名 → 引用它的文件（相对仓库根，便于读报错）。"""
     found: dict[str, set[str]] = {}
@@ -114,7 +122,7 @@ def test_pet_third_party_imports_are_declared():
         dists = _distributions_for(module)
         if not dists:
             continue  # 解析不出归属（例如仓库内相对路径注入的模块）
-        if not any(_canonical(dist) in declared for dist in dists):
+        if not any(_is_declared(dist, declared) for dist in dists):
             undeclared.append(
                 f"{module} (发行包: {', '.join(sorted(dists))}) <- {', '.join(sorted(users))}"
             )

@@ -677,7 +677,12 @@ class ChatMemory:
         （``note_recalled`` 去抖窗口内的 ``last_hit_at``）在副本上先行生效。
         """
         entries = self._read_entries_strict()
-        moment = datetime.now().astimezone()
+        # 与 set_archived / add / flush_hits 一致，走注入的 clock。load() 会把
+        # 「14 天未命中」的 topic 在纯读副本上标 archived；若这里偷用真实系统时间，
+        # 注入 clock 的会话（以及所有按固定基准写的测试）会在跨过归档线后突然
+        # 把自己刚恢复的 topic 又判回归档。生产默认 clock 就是 datetime.now，
+        # 行为不变，只是不再绕过注入点。
+        moment = self._clock().astimezone()
         cached = _cached_hits(self.path)
         loaded: list[dict[str, Any]] = []
         for entry in entries or []:

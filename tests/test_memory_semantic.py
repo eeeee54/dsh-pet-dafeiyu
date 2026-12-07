@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -58,8 +59,10 @@ def entry(eid: str, text: str, **kw) -> dict:
         "text": text,
         "keywords": kw.pop("keywords", []),
         "importance": kw.pop("importance", 0.5),
-        "created_at": kw.pop("created_at", "2026-10-01T00:00:00+00:00"),
-        "updated_at": kw.pop("updated_at", "2026-10-20T00:00:00+00:00"),
+        # 用相对当前时间的时间戳：写死 2026-10 的条目会在 14 天未命中规则下
+        # 自动归档，召回测试随日历推移变红（2026-12-07 run #4 实证）。
+        "created_at": kw.pop("created_at", datetime.now(timezone.utc).isoformat()),
+        "updated_at": kw.pop("updated_at", datetime.now(timezone.utc).isoformat()),
     }
     base.update(kw)
     return base

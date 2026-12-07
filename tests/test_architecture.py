@@ -307,7 +307,11 @@ WINDOW_PY_LINE_BUDGET = 4671
 # 按文件约定只随实测校准，不为达标压行（拆分仍是待办）。
 # 2026-10-22 上调到 2722：AI 域新增「场景扮演」组的一行 claim（roleplay_enabled /
 # roleplay_scene），行本体在 _AiSettingsPage。实测 2722。
-MODERN_SETTINGS_DIALOG_PY_LINE_BUDGET = 2722  # 2026-10-22：场景扮演组 claim 一行
+# 2026-12-07：AI 设置页「记忆」组补 5 个 embedding 后端设置行的 claim，
+# 为让每个键独立成行便于核对归属，claim 由 1 行摊成 8 行（+6）。这是新增设置项
+# 的真实接线，不是膨胀；按绊线约定校准到新实测值 2728，不压缩行宽/合并语句。
+# 前值 2722（2026-10-22：场景扮演组 claim 一行）。
+MODERN_SETTINGS_DIALOG_PY_LINE_BUDGET = 2728
 
 
 def _read(name: str) -> str:
