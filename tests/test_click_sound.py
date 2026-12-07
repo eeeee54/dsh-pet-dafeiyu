@@ -649,28 +649,35 @@ def test_cache_path_falls_back_to_stat_key_when_unreadable(tmp_path, monkeypatch
 # 两项都在 tick 里的碰撞事件链上（每秒最多 12.5 次）。
 # ---------------------------------------------------------------------------
 
-def test_sound_cache_dir_resolved_once_per_process(monkeypatch):
-    """缓存目录只向 QStandardPaths 解析一次；测试复位后可重新解析。"""
-    from PySide6.QtCore import QStandardPaths
+def test_sound_cache_dir_resolved_once_per_process(monkeypatch, tmp_path):
+    """缓存目录的根探测每进程只做一次；测试复位后可重新解析。
 
-    from pet import click_sound
+    口径随绿色部署改动而变：现在的**主路径**是 ``config._default_base()``
+    （缓存目录必须跟 data 目录走，不能写进 %APPDATA%），``QStandardPaths``
+    只在主路径抛异常时兜底。因此观测点是主路径的根探测次数，而不是那个
+    兜底 API——主路径成功时它一次都不该被调用。
+    """
+    from pet import click_sound, config
 
     click_sound._reset_caches_for_tests()
     calls = []
-    real = QStandardPaths.writableLocation
 
-    def counting(location):
-        calls.append(location)
-        return real(location)
+    def counting():
+        calls.append(1)
+        return tmp_path  # 确定性根，避免平台相关的真实数据目录
 
-    monkeypatch.setattr(QStandardPaths, "writableLocation", staticmethod(counting))
-    first = click_sound._sound_cache_dir()
-    assert click_sound._sound_cache_dir() == first
-    assert len(calls) == 1, "同一进程内缓存目录稳定，不得每次发声都重新解析并 mkdir"
+    monkeypatch.setattr(config, "_default_base", counting)
+    try:
+        first = click_sound._sound_cache_dir()
+        assert click_sound._sound_cache_dir() == first
+        assert len(calls) == 1, "同一进程内缓存目录稳定，不得每次发声都重新探测根目录并 mkdir"
 
-    click_sound._reset_caches_for_tests()
-    assert click_sound._sound_cache_dir() == first
-    assert len(calls) == 2, "测试复位后允许重新解析"
+        click_sound._reset_caches_for_tests()
+        assert click_sound._sound_cache_dir() == first
+        assert len(calls) == 2, "测试复位后允许重新解析"
+    finally:
+        # 别把指向 tmp_path 的缓存目录留给后续用例（tmp_path 会被清理）
+        click_sound._reset_caches_for_tests()
 
 
 def test_cache_path_does_not_resolve_source_path(monkeypatch, tmp_path):
@@ -682,6 +689,11 @@ def test_cache_path_does_not_resolve_source_path(monkeypatch, tmp_path):
     src = tmp_path / "ding.mp3"
     src.write_bytes(b"fake-mp3-content")
     click_sound._DIGEST_MEMO.clear()
+    # 只测「缓存键」这一段：缓存目录的解析是另一条关注点（见上一用例），
+    # 而且它首次调用会经 config._default_base 做一次 sys.executable.resolve()。
+    # 全局 patch Path.resolve 会把那次无关的一次性解析也记进来，造成跨平台假红
+    # （macOS CI 捕获到解释器路径、Windows 沙箱捕获到 python.exe）。
+    monkeypatch.setattr(click_sound, "_sound_cache_dir", lambda: tmp_path / "cache")
     counts = []
     real_resolve = _Path.resolve
 

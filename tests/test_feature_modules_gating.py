@@ -1431,7 +1431,12 @@ def _hotkey_shell(config, service):
 
 
 def test_vision_hotkeys_not_registered_when_inactive():
-    """注册侧：两个截图热键既不进绑定表也不进回调表（全量重设顺带注销旧绑定）。"""
+    """注册侧：两个截图热键既不进绑定表也不进回调表（全量重设顺带注销旧绑定）。
+
+    动作表已从三动作扩成四动作（新增 ``voice_input`` / ``hotkey_voice_input``）。
+    语音输入是 chat 侧能力、不归 vision 模块闸，因此 vision 停用时它照旧在表里；
+    这里只钉住「look_screen / screen_capture 两条被摘掉」这一门控契约。
+    """
     import pet.app as app_mod
 
     service = _FakeHotkeyService()
@@ -1439,19 +1444,28 @@ def test_vision_hotkeys_not_registered_when_inactive():
         hotkey_open_chat="ctrl+alt+c",
         hotkey_look_screen="ctrl+alt+l",
         hotkey_screen_capture="ctrl+alt+s",
+        hotkey_voice_input="ctrl+alt+v",
     ), service)
 
     _freeze_all_but("vision")
     app_mod.AppShell._apply_global_hotkeys(shell)
     bindings, callbacks = service.calls[-1]
-    assert bindings == {"open_chat": "ctrl+alt+c"}  # 视觉两条不在
-    assert set(callbacks) == {"open_chat"}
+    # 视觉两条不在，语音输入与 AI 对话仍按配置注册
+    assert bindings == {
+        "open_chat": "ctrl+alt+c",
+        "voice_input": "ctrl+alt+v",
+    }
+    assert set(callbacks) == {"open_chat", "voice_input"}
 
     fa.freeze_snapshot_for_tests(MIGRATION_BASELINE)
     app_mod.AppShell._apply_global_hotkeys(shell)
     bindings, callbacks = service.calls[-1]
-    assert set(bindings) == {"open_chat", "look_screen", "screen_capture"}
-    assert set(callbacks) == {"open_chat", "look_screen", "screen_capture"}
+    assert set(bindings) == {
+        "open_chat", "look_screen", "screen_capture", "voice_input",
+    }
+    assert set(callbacks) == {
+        "open_chat", "look_screen", "screen_capture", "voice_input",
+    }
 
 
 def test_vision_hotkey_callbacks_do_nothing_when_inactive():

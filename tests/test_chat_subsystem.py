@@ -1082,7 +1082,10 @@ def test_modern_composer_supports_file_picker_state_and_drop_payload(tmp_path: P
     composer.add_attachments([document, image])
     assert composer.acceptDrops() is True
     assert composer.mode_button is None
-    assert composer.input.maximumHeight() <= 72
+    # 输入框已改为随内容自动增高（44~180，规则在 composer_sizing.autosize_height）：
+    # 旧的 ``<= 72`` 是「固定 38~68、写两行以上就滚动」时代的过期口径。
+    assert composer.input.minimumHeight() >= 44
+    assert 72 < composer.input.maximumHeight() <= 180
     assert composer.attachment_paths == [document.resolve(), image.resolve()]
     assert composer.attachment_strip.isHidden() is False
     prompt = composer.attachment_prompt()

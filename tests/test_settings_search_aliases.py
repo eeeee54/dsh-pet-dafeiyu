@@ -288,24 +288,26 @@ def test_alias_reset_defaults_and_excluded_terms_are_documented(tmp_path, monkey
 
 
 # --------------------------------------------- ②b 用户视角实测的 0 命中词（2026-10-18）
-def test_hotkey_words_reach_all_three_action_rows(tmp_path, monkeypatch):
-    """「快捷键 / 热键」→ 三个 `hotkey_*` 行全部进候选。
+def test_hotkey_words_reach_all_four_action_rows(tmp_path, monkeypatch):
+    """「快捷键 / 热键」→ 四个 `hotkey_*` 行全部进候选。
 
-    行标题只写三个动作名、说明里写「组合键」，整份设置页没有「快捷键」「热键」
-    这两个词，于是用户视角实测 0 命中。三个动作是三行，别名必须**全指**：只指一行
-    等于替用户挑了一个动作。首条命中是行序第一项（AI 对话），与右键菜单的顺序一致。
+    行标题只写四个动作名、说明里写「组合键」，整份设置页没有「快捷键」「热键」
+    这两个词，于是用户视角实测 0 命中。四个动作是四行（含新增的「语音输入」），
+    别名必须**全指**：只指一行等于替用户挑了一个动作。首条命中是行序第一项
+    （AI 对话），与右键菜单的顺序一致。
     """
     expected = [
         "settingRow_hotkey_open_chat",
         "settingRow_hotkey_look_screen",
         "settingRow_hotkey_screen_capture",
+        "settingRow_hotkey_voice_input",
     ]
     dialog = _dialog(tmp_path, monkeypatch)
     try:
         for query in ("快捷键", "热键", "全局快捷键在哪"):
             assert _keys(_matches(dialog, query)) == expected, query
             assert _search(dialog, query).objectName() == expected[0]
-            assert dialog.search_status.text() == "1/3 · AI 对话"
+            assert dialog.search_status.text() == "1/4 · AI 对话"
     finally:
         dialog.close()
 

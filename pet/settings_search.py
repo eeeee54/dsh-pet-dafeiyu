@@ -109,11 +109,18 @@ ROW_ALIASES: dict[str, tuple[str, ...]] = {
     # 决定的——文案改写一次关键词路径就可能断，别名把"用户指的就是这一行"钉下来。
     "帧数": ("island_fps",),
     # 2026-10-18 用户视角实测的 0 命中词。分三类：
-    # ① 新功能的叫法：行标题只写「AI 对话 / 看看屏幕 / 截图提问」，说明里写「组合键」，
-    #    用户张口就是「快捷键」「热键」——整个设置页文本里没有这两个词。三个动作是三
-    #    行，别名必须**全指**：只指一行等于替用户挑了一个动作。
-    "快捷键": ("hotkey_open_chat", "hotkey_look_screen", "hotkey_screen_capture"),
-    "热键": ("hotkey_open_chat", "hotkey_look_screen", "hotkey_screen_capture"),
+    # ① 新功能的叫法：行标题只写「AI 对话 / 看看屏幕 / 截图提问 / 语音输入」，说明里
+    #    写「组合键」，用户张口就是「快捷键」「热键」——整个设置页文本里没有这两个词。
+    #    四个动作是四行，别名必须**全指**：只指一行等于替用户挑了一个动作。组标题
+    #    「快捷键」命中时也会把该组全部行纳入候选，两条路径的结果必须一致。
+    "快捷键": (
+        "hotkey_open_chat", "hotkey_look_screen", "hotkey_screen_capture",
+        "hotkey_voice_input",
+    ),
+    "热键": (
+        "hotkey_open_chat", "hotkey_look_screen", "hotkey_screen_capture",
+        "hotkey_voice_input",
+    ),
     # ② 「跨屏」说明里的词是「显示器 / 那块屏」，用户说的是「副屏」「多屏」——单字
     #    「屏」在不收之列（会把「屏幕」类行全灌进来），两个词都指向唯一那张跨屏开关。
     "副屏": ("cross_screen",),

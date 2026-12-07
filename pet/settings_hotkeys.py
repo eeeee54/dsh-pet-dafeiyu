@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""设置页「互动 · 快捷键」：三个动作的**系统级**热键录入。
+"""设置页「互动 · 快捷键」：四个动作的**系统级**热键录入。
 
-三个动作与右键菜单同名同实现（不复制行为，只换触发方式）：
+前三个动作与右键菜单同名同实现（不复制行为，只换触发方式），第四个是语音输入：
 
 - AI 对话 → ``PetInstance.open_chat``
 - 看看屏幕 → ``OverlayShell.look_at_screen``
 - 截图提问 → ``OverlayShell.on_screen_capture``
+- 语音输入 → ``AppShell._hotkey_voice_input``
 
 三条纪律：
 
@@ -179,7 +180,7 @@ def text_to_sequence(text) -> QKeySequence:
 
 
 def create_hotkey_controls(dialog) -> None:
-    """幂等建立三个录入控件（初值取配置；空 = 未设置）。"""
+    """幂等建立四个录入控件（初值取配置；空 = 未设置）。"""
     if getattr(dialog, "_hotkey_edits", None):
         return
     dialog._hotkey_edits = {}
@@ -235,7 +236,7 @@ _UNSUPPORTED_HINT = "（当前系统不支持系统级快捷键：这里可以�
 
 
 def build_hotkey_rows(dialog) -> list[SettingRow]:
-    """「互动 · 快捷键」一节的行装配（三项）。"""
+    """「互动 · 快捷键」一节的行装配（四项，按 ``ACTIONS`` 顺序）。"""
     create_hotkey_controls(dialog)
     supported = is_supported()
     rows = []
@@ -254,7 +255,7 @@ def build_hotkey_rows(dialog) -> list[SettingRow]:
 
 
 def save_hotkey_settings(dialog) -> None:
-    """写回三个配置键（空串 = 不绑）。真正注册由主进程侧的热键服务负责。"""
+    """写回四个配置键（空串 = 不绑）。真正注册由主进程侧的热键服务负责。"""
     values = getattr(dialog, "_hotkey_values", None) or {}
     for action, key in ACTIONS.items():
         text = hotkey_spec.normalize(values.get(action, ""))

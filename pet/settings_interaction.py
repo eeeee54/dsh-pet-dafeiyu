@@ -204,7 +204,8 @@ def build_interaction_domain(dialog) -> QWidget:
 
     if _fa.is_active("divination"):
         tabs.addTab(TAB_KEYS[3], TAB_LABELS[3], build_divination_tab(dialog))
-    # 第五个同级任务：全局快捷键（"用户怎么唤出它"）。默认全不绑，见 settings_hotkeys。
+    # 第五个同级任务：全局快捷键（"用户怎么唤出它"）。四个动作见 settings_hotkeys；
+    # 除语音输入出厂即绑 Ctrl+Alt+V 外默认不绑。
     from .settings_hotkeys import build_hotkey_rows
 
     tabs.addTab(
